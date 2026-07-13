@@ -17,5 +17,63 @@ services:
     volumes:
       - deeptrace-postgres:/var/lib/postgresql/data
 
+  api:
+    build:
+      context: ./backend
+    environment:
+      DEEPTRACE_ENVIRONMENT: production
+      DEEPTRACE_DATABASE_BACKEND: postgres
+      DEEPTRACE_DATABASE_URL: postgresql://deeptrace:deeptrace@db:5432/deeptrace
+      DEEPTRACE_LLM_PROVIDER: ${DEEPTRACE_LLM_PROVIDER:-fake}
+      DEEPTRACE_SEARCH_PROVIDER: ${DEEPTRACE_SEARCH_PROVIDER:-fake}
+      DEEPTRACE_DEEPSEEK_API_KEY: ${DEEPTRACE_DEEPSEEK_API_KEY:-}
+      DEEPTRACE_DEEPSEEK_BASE_URL: ${DEEPTRACE_DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPTRACE_DEEPSEEK_MODEL: ${DEEPTRACE_DEEPSEEK_MODEL:-deepseek-v4-flash}
+      DEEPTRACE_TAVILY_API_KEY: ${DEEPTRACE_TAVILY_API_KEY:-}
+      DEEPTRACE_TAVILY_BASE_URL: ${DEEPTRACE_TAVILY_BASE_URL:-https://api.tavily.com}
+      DEEPTRACE_TAVILY_SEARCH_DEPTH: ${DEEPTRACE_TAVILY_SEARCH_DEPTH:-basic}
+      DEEPTRACE_PROVIDER_TIMEOUT_SECONDS: ${DEEPTRACE_PROVIDER_TIMEOUT_SECONDS:-60}
+      DEEPTRACE_PROVIDER_MAX_ATTEMPTS: ${DEEPTRACE_PROVIDER_MAX_ATTEMPTS:-3}
+      DEEPTRACE_PROVIDER_BACKOFF_BASE_SECONDS: ${DEEPTRACE_PROVIDER_BACKOFF_BASE_SECONDS:-0.5}
+      DEEPTRACE_SEARCH_CONCURRENCY: ${DEEPTRACE_SEARCH_CONCURRENCY:-4}
+    command:
+      - sh
+      - -c
+      - >-
+        python -m alembic -c alembic.ini upgrade head &&
+        exec uvicorn deeptrace.api.app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "5174:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
 volumes:
   deeptrace-postgres:

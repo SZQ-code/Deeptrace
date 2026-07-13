@@ -1,0 +1,236 @@
+{
+  "evaluation_mode": "offline_snapshot",
+  "dataset_version": "v1",
+  "snapshot_date": "2026-07-13",
+  "generated_at": "2026-07-13T00:00:00Z",
+  "targets": {
+    "citation_coverage": 0.9,
+    "citation_support": 0.8,
+    "source_diversity": 0.7,
+    "task_completeness": 0.9
+  },
+  "aggregate": {
+    "case_count": 10,
+    "passed_count": 10,
+    "pass_rate": 1.0,
+    "average_quality_score": 100.0,
+    "metrics": {
+      "citation_coverage": 1.0,
+      "citation_support": 1.0,
+      "source_diversity": 1.0,
+      "task_completeness": 1.0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "eval-01",
+      "category": "技术调研",
+      "task_id": "80411709-81a8-5285-9c33-23a4de8ab82d",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://reference.langchain.com/python/langgraph/types/Durability",
+        "https://kb.langchain.com/articles/1242226068-how-do-i-configure-checkpointing-in-langgraph"
+      ]
+    },
+    {
+      "case_id": "eval-02",
+      "category": "方案比较",
+      "task_id": "fe09b78c-0981-5c5e-bc30-daba682b8216",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://docs.docker.com/compose/how-tos/startup-order/",
+        "https://compose-spec.github.io/compose-spec/05-services.html#depends_on"
+      ]
+    },
+    {
+      "case_id": "eval-03",
+      "category": "事实链",
+      "task_id": "a3caaf78-baae-5915-9dd4-68390e023fc1",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://www.postgresql.org/docs/16/continuous-archiving.html",
+        "https://cloud.google.com/sql/docs/postgres/backup-recovery/pitr"
+      ]
+    },
+    {
+      "case_id": "eval-04",
+      "category": "协议调研",
+      "task_id": "a70e7970-a3f2-5171-9feb-19222d6d7934",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://html.spec.whatwg.org/dev/server-sent-events.html",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+      ]
+    },
+    {
+      "case_id": "eval-05",
+      "category": "结构化输出",
+      "task_id": "ecfd477d-8d19-5d19-a5cb-0ba4d61db630",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://docs.pydantic.dev/latest/concepts/strict_mode/",
+        "https://json-schema.org/learn/getting-started-step-by-step"
+      ]
+    },
+    {
+      "case_id": "eval-06",
+      "category": "Provider 设计",
+      "task_id": "6c6228cf-f3c0-5729-a4f7-83648fbb204d",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://api-docs.deepseek.com/api/create-chat-completion",
+        "https://docs.pydantic.dev/latest/concepts/models/"
+      ]
+    },
+    {
+      "case_id": "eval-07",
+      "category": "搜索 Provider",
+      "task_id": "5ae88e50-8339-5b02-97a3-b984de6b2b33",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://docs.tavily.com/documentation/api-reference/endpoint/search",
+        "https://www.rfc-editor.org/rfc/rfc6585#section-4"
+      ]
+    },
+    {
+      "case_id": "eval-08",
+      "category": "安全争议",
+      "task_id": "cf9549bb-8f6b-501d-ab4e-7e82db85a29d",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "https://cwe.mitre.org/data/definitions/918.html"
+      ]
+    },
+    {
+      "case_id": "eval-09",
+      "category": "前端可访问性",
+      "task_id": "c473048b-2fcd-5879-bf7f-dd81172115a1",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+        "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tab_role"
+      ]
+    },
+    {
+      "case_id": "eval-10",
+      "category": "架构边界",
+      "task_id": "cf7bff8d-26be-5259-85f5-79a21448173e",
+      "status": "COMPLETED",
+      "passed": true,
+      "evidence_count": 2,
+      "event_count": 9,
+      "quality_score": 100.0,
+      "metrics": {
+        "citation_coverage": 1.0,
+        "citation_support": 1.0,
+        "source_diversity": 1.0,
+        "task_completeness": 1.0
+      },
+      "issues": [],
+      "source_urls": [
+        "https://fastapi.tiangolo.com/tutorial/background-tasks/",
+        "https://www.starlette.io/background/"
+      ]
+    }
+  ]
+}

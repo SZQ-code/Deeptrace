@@ -1,0 +1,12 @@
+.git
+.env
+*.docx
+~$*
+.runtime
+reports
+backend/.venv
+backend/__pycache__
+frontend/node_modules
+frontend/dist
+frontend/playwright-report
+frontend/test-results

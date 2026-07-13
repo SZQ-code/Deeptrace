@@ -1,0 +1,226 @@
+{
+  "version": "v1",
+  "snapshot_date": "2026-07-13",
+  "cases": [
+    {
+      "id": "eval-01",
+      "category": "技术调研",
+      "question": "LangGraph 如何通过检查点支持可恢复的 Agent 执行？",
+      "query": "LangGraph durable execution checkpoint persistence",
+      "claim": "LangGraph 的持久化检查点可保存图状态，并为中断后的耐久执行和恢复提供基础。",
+      "answer_summary": "LangGraph 在执行过程中保存状态检查点；使用持久化 checkpointer 时，任务可以基于已保存状态继续执行，而不是从头开始。",
+      "sources": [
+        {
+          "title": "LangGraph Durability Reference",
+          "url": "https://reference.langchain.com/python/langgraph/types/Durability",
+          "excerpt": "LangGraph durability modes control when checkpoint data is persisted during graph execution, enabling durable state to survive process interruption.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "LangGraph Checkpointing Guide",
+          "url": "https://kb.langchain.com/articles/1242226068-how-do-i-configure-checkpointing-in-langgraph",
+          "excerpt": "A checkpointer stores graph state by thread so an application can inspect or continue a prior LangGraph execution.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-02",
+      "category": "方案比较",
+      "question": "Docker Compose 怎样保证 API 在 PostgreSQL 健康后再启动？",
+      "query": "Docker Compose depends_on service_healthy healthcheck",
+      "claim": "Docker Compose 可用 healthcheck 与 depends_on 的 service_healthy 条件，让 API 等待 PostgreSQL 健康检查通过后再启动。",
+      "answer_summary": "为数据库定义 healthcheck，并在 API 的 depends_on 中使用 condition: service_healthy，即可把容器创建顺序提升为健康状态依赖。",
+      "sources": [
+        {
+          "title": "Control startup order in Compose",
+          "url": "https://docs.docker.com/compose/how-tos/startup-order/",
+          "excerpt": "Compose can wait for dependencies marked service_healthy to pass their healthcheck before starting a dependent service.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "Compose Specification - depends_on",
+          "url": "https://compose-spec.github.io/compose-spec/05-services.html#depends_on",
+          "excerpt": "The long depends_on syntax supports a service_healthy condition whose dependency must be healthy before the dependent service starts.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-03",
+      "category": "事实链",
+      "question": "PostgreSQL 的 WAL 为什么能够支持时间点恢复？",
+      "query": "PostgreSQL WAL archive point in time recovery",
+      "claim": "PostgreSQL 可将基础备份与连续归档的 WAL 记录结合，重放到指定时间点以完成时间点恢复。",
+      "answer_summary": "WAL 记录数据文件的变更；保留基础备份和后续 WAL 归档后，可以重放日志并停止在目标恢复点。",
+      "sources": [
+        {
+          "title": "PostgreSQL Continuous Archiving and PITR",
+          "url": "https://www.postgresql.org/docs/16/continuous-archiving.html",
+          "excerpt": "A base backup combined with a continuous sequence of archived WAL files can restore a database and roll it forward to a chosen recovery point.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "Google Cloud SQL Point-in-time recovery",
+          "url": "https://cloud.google.com/sql/docs/postgres/backup-recovery/pitr",
+          "excerpt": "Point-in-time recovery for PostgreSQL uses backups and transaction logs to restore an instance to a selected time within the recovery window.",
+          "source_type": "INDUSTRY"
+        }
+      ]
+    },
+    {
+      "id": "eval-04",
+      "category": "协议调研",
+      "question": "为什么 SSE 适合服务器向浏览器单向推送 Agent 事件？",
+      "query": "Server Sent Events EventSource text event stream one way",
+      "claim": "SSE 通过 EventSource 和 text/event-stream 建立服务器到浏览器的单向事件流，适合持续推送 Agent 运行事件。",
+      "answer_summary": "SSE 原生支持浏览器 EventSource，服务器以 text/event-stream 返回事件；由于 DeepTrace 的轨迹更新主要是单向推送，它比双向协议更贴合需求。",
+      "sources": [
+        {
+          "title": "HTML Standard - Server-sent events",
+          "url": "https://html.spec.whatwg.org/dev/server-sent-events.html",
+          "excerpt": "The HTML standard defines EventSource for server push and specifies that server-sent messages use the text/event-stream MIME type.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "MDN - Using server-sent events",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+          "excerpt": "The EventSource API receives a one-way connection from server to client and handles event stream messages in web applications.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-05",
+      "category": "结构化输出",
+      "question": "为什么 LLM 结构化输出仍需要严格的数据模型校验？",
+      "query": "Pydantic strict mode JSON Schema validation structured output",
+      "claim": "LLM 返回 JSON 并不等于满足业务契约，仍需使用严格模型或 JSON Schema 校验字段、类型与约束。",
+      "answer_summary": "JSON 只保证序列化格式；Pydantic 严格模式和 JSON Schema 可继续约束类型、必填字段及额外字段，从系统边界拒绝无效结构。",
+      "sources": [
+        {
+          "title": "Pydantic Strict Mode",
+          "url": "https://docs.pydantic.dev/latest/concepts/strict_mode/",
+          "excerpt": "Pydantic strict mode reduces type coercion and raises validation errors when input values do not match the declared field types.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "JSON Schema Getting Started",
+          "url": "https://json-schema.org/learn/getting-started-step-by-step",
+          "excerpt": "JSON Schema describes structure, constraints, and data types, and validators compare a JSON instance with those declared rules.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-06",
+      "category": "Provider 设计",
+      "question": "DeepSeek JSON Output 接入时应如何保证可解析性？",
+      "query": "DeepSeek JSON output response format error handling",
+      "claim": "DeepSeek JSON Output 需要设置 json_object 响应格式并在提示中明确要求 JSON，同时调用方仍应校验与处理异常响应。",
+      "answer_summary": "Provider 层设置 response_format=json_object、要求模型输出 JSON，再用 Pydantic 做契约校验；超时、限流和服务错误统一映射为可重试或不可重试错误。",
+      "sources": [
+        {
+          "title": "DeepSeek Chat Completion API",
+          "url": "https://api-docs.deepseek.com/api/create-chat-completion",
+          "excerpt": "The DeepSeek chat completion API accepts a response_format option including json_object for JSON output behavior.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "Pydantic Models",
+          "url": "https://docs.pydantic.dev/latest/concepts/models/",
+          "excerpt": "Pydantic models validate untrusted input against declared fields and types, giving callers a separate contract check after decoding provider JSON.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-07",
+      "category": "搜索 Provider",
+      "question": "Tavily Search Provider 为什么需要并发与限流保护？",
+      "query": "Tavily Search API rate limits max results",
+      "claim": "Tavily Search 提供可配置搜索参数并受用量限制，因此 Agent 应限制并发、查询数并对限流执行有界重试。",
+      "answer_summary": "Provider 把查询深度和结果数映射到 Tavily API，同时由预算守卫限制总查询量，并对 429 或临时 5xx 执行带退避的有限重试。",
+      "sources": [
+        {
+          "title": "Tavily Search API Reference",
+          "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search",
+          "excerpt": "The Tavily search endpoint accepts parameters such as query, search depth, topic, and maximum result count for agent-oriented retrieval.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "RFC 6585 - HTTP 429 Too Many Requests",
+          "url": "https://www.rfc-editor.org/rfc/rfc6585#section-4",
+          "excerpt": "HTTP status 429 indicates that a client has sent too many requests in a given amount of time and a response may include Retry-After guidance.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-08",
+      "category": "安全争议",
+      "question": "研究 Agent 抓取用户提供 URL 时为什么必须防御 SSRF？",
+      "query": "SSRF prevention URL allowlist internal network metadata",
+      "claim": "研究 Agent 若代表用户请求任意 URL，必须限制协议和目标地址并阻断内网及元数据端点，以降低 SSRF 风险。",
+      "answer_summary": "URL 抓取属于服务端代请求，应验证 scheme、域名和解析后的 IP，阻断私网、回环与云元数据地址，并限制重定向和响应大小。",
+      "sources": [
+        {
+          "title": "OWASP SSRF Prevention Cheat Sheet",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+          "excerpt": "OWASP describes SSRF as abuse of a server to reach internal or external destinations and recommends allowlists or robust destination validation.",
+          "source_type": "INDUSTRY"
+        },
+        {
+          "title": "CWE-918 Server-Side Request Forgery",
+          "url": "https://cwe.mitre.org/data/definitions/918.html",
+          "excerpt": "CWE-918 covers servers that retrieve a supplied URL without adequately ensuring that the request reaches an expected destination.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-09",
+      "category": "前端可访问性",
+      "question": "研究控制台的标签页需要满足哪些键盘交互语义？",
+      "query": "WAI ARIA tabs keyboard interaction roles aria selected",
+      "claim": "可访问标签页应使用 tablist、tab 和 tabpanel 语义，并支持 Tab、方向键及 Enter 或 Space 的键盘交互。",
+      "answer_summary": "标签列表只把活动标签纳入 Tab 顺序，方向键在标签间移动焦点，Enter 或 Space 激活手动模式标签，并用 aria-selected 与 aria-controls 表达状态关系。",
+      "sources": [
+        {
+          "title": "WAI-ARIA APG Tabs Pattern",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+          "excerpt": "The APG tabs pattern defines tablist, tab, and tabpanel roles together with arrow-key, Tab, Enter, and Space keyboard behavior.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "MDN ARIA tab role",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tab_role",
+          "excerpt": "MDN describes the tab role, its tablist and tabpanel relationships, aria-selected state, and keyboard expectations for accessible tab interfaces.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    },
+    {
+      "id": "eval-10",
+      "category": "架构边界",
+      "question": "为什么长时间 Agent 任务不应只依赖进程内 BackgroundTask？",
+      "query": "FastAPI Starlette background tasks heavy computation queue",
+      "claim": "FastAPI 和 Starlette 的 BackgroundTask 在进程内于响应后执行；长时间、关键且需恢复的 Agent 任务应使用持久化状态与独立任务机制。",
+      "answer_summary": "BackgroundTask 适合响应后的轻量进程内工作；DeepTrace 将任务、事件和检查点写入 PostgreSQL，并在启动时恢复未完成任务，避免把耐久性寄托在单个 Web 进程。",
+      "sources": [
+        {
+          "title": "FastAPI Background Tasks",
+          "url": "https://fastapi.tiangolo.com/tutorial/background-tasks/",
+          "excerpt": "FastAPI runs BackgroundTasks after returning a response and notes that heavier multi-process work can benefit from tools such as task queues.",
+          "source_type": "OFFICIAL"
+        },
+        {
+          "title": "Starlette Background Tasks",
+          "url": "https://www.starlette.io/background/",
+          "excerpt": "Starlette background tasks are attached to a response and run only after that response has been sent to the client.",
+          "source_type": "OFFICIAL"
+        }
+      ]
+    }
+  ]
+}
