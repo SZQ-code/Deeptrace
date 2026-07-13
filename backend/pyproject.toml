@@ -9,6 +9,7 @@ description = "A controllable and evidence-grounded multi-agent research system"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115,<1",
+  "langgraph>=1.2,<2",
   "pydantic>=2.10,<3",
   "pydantic-settings>=2.6,<3",
   "uvicorn[standard]>=0.32,<1",

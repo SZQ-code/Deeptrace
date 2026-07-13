@@ -6,8 +6,10 @@ quality checks instead of relying on an unconstrained agent loop.
 
 ## Current status
 
-V1 implementation is in progress. Phase 1 is complete: strict domain contracts,
-vendor-neutral provider interfaces, deterministic fake providers, and the FastAPI health API.
+V1 implementation is in progress. Phases 1–2 are complete: strict domain contracts,
+vendor-neutral fake providers, the FastAPI health API, and a bounded LangGraph workflow with
+plan approval, evidence normalization, supplemental research, report revision, quality scoring,
+and JSON-safe checkpoint resume.
 
 ## Backend development
 
