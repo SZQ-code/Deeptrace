@@ -44,6 +44,7 @@ class TaskDetail(BaseModel):
     plan: ResearchPlan | None
     evidence: tuple[dict[str, Any], ...]
     claims: tuple[dict[str, Any], ...]
+    claim_evidence: tuple[dict[str, Any], ...]
     report: dict[str, Any] | None
     quality: dict[str, Any] | None
     limitations: tuple[str, ...]
@@ -58,6 +59,7 @@ class TaskDetail(BaseModel):
             plan=ResearchPlan.model_validate(state["plan"]) if state["plan"] else None,
             evidence=state["evidence"],
             claims=state["claims"],
+            claim_evidence=state["claim_evidence"],
             report=state["report"],
             quality=state["quality"],
             limitations=state["limitations"],

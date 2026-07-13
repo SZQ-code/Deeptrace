@@ -5,7 +5,7 @@ DeepTrace 是一个可控、可恢复、证据驱动的深度研究 Agent。系�
 
 ## 当前进度
 
-V1 阶段 1–3 已完成：
+V1 阶段 1–4 已完成：
 
 - Pydantic 严格领域模型与可替换 Provider 协议。
 - Planner、Researcher、Verifier、Writer、Auditor 五角色 LangGraph 工作流。
@@ -13,8 +13,10 @@ V1 阶段 1–3 已完成：
 - FastAPI REST API、可按 `Last-Event-ID` 补发的 SSE 事件流。
 - PostgreSQL 领域快照、追加式事件、LangGraph Checkpointer 和 Alembic 迁移。
 - 无 Key 的确定性 Demo Provider；单元、Graph、API 和 PostgreSQL 恢复测试。
+- React + TypeScript 研究取证台，支持任务列表、计划审批、实时轨迹、证据库、报告和质量审计。
+- SSE 增量事件合并、断线状态提示、桌面/移动端响应式布局与 Playwright 端到端测试。
 
-下一阶段是 React + TypeScript 研究控制台。
+下一阶段接入 DeepSeek 与 Tavily，并补强真实网页引用审计。
 
 ## Windows 本地启动
 
@@ -30,8 +32,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m deeptrace.main
 ```
 
+另开一个 PowerShell 窗口启动前端：
+
+```powershell
+cd D:\Goodcodes\Deeptrace\frontend
+npm install
+npm run dev
+```
+
 访问：
 
+- 研究控制台：`http://127.0.0.1:5174`
 - API 健康检查：`http://127.0.0.1:8000/api/v1/health`
 - Swagger UI：`http://127.0.0.1:8000/docs`
 
@@ -53,6 +64,15 @@ cd D:\Goodcodes\Deeptrace\backend
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 .\.venv\Scripts\python.exe -m mypy src
+```
+
+前端检查：
+
+```powershell
+cd D:\Goodcodes\Deeptrace\frontend
+npm test
+npm run test:e2e
+npm run build
 ```
 
 运行真实 PostgreSQL 专项测试：
