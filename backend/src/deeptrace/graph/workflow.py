@@ -26,7 +26,15 @@ from deeptrace.domain.models import (
     TaskStatus,
 )
 from deeptrace.graph.contracts import ReportDraft, ResearchState, VerificationDraft
-from deeptrace.providers.base import LLMCall, LLMProvider, SearchProvider, SearchQuery
+from deeptrace.providers.base import (
+    LLMCall,
+    LLMProvider,
+    ProviderError,
+    SearchProvider,
+    SearchQuery,
+    SearchResult,
+)
+from deeptrace.services.citations import append_citation_index
 from deeptrace.services.evidence import normalize_search_results
 from deeptrace.services.quality import calculate_quality
 
@@ -76,10 +84,12 @@ class ResearchWorkflow:
         llm: LLMProvider,
         search: SearchProvider,
         clock: Clock = _utc_now,
+        max_concurrent_searches: int = 4,
     ) -> None:
         self.llm = llm
         self.search = search
         self.clock = clock
+        self.max_concurrent_searches = max_concurrent_searches
 
     def _task(
         self,
@@ -238,20 +248,31 @@ class ResearchWorkflow:
         if len(selected_jobs) < len(jobs):
             limitations.append("search query budget prevented one or more planned searches")
 
-        searches = await asyncio.gather(
-            *(
-                self.search.search(
+        semaphore = asyncio.Semaphore(self.max_concurrent_searches)
+
+        async def run_search(subquestion_id: str, query: str) -> tuple[SearchResult, ...]:
+            async with semaphore:
+                return await self.search.search(
                     SearchQuery(
                         task_id=task.id,
                         subquestion_id=subquestion_id,
                         query=query,
                     )
                 )
-                for subquestion_id, query in selected_jobs
-            )
+
+        searches = await asyncio.gather(
+            *(run_search(subquestion_id, query) for subquestion_id, query in selected_jobs),
+            return_exceptions=True,
         )
         new_evidence = list(existing_evidence)
+        failed_searches = 0
         for (subquestion_id, _), results in zip(selected_jobs, searches, strict=True):
+            if isinstance(results, BaseException):
+                if not isinstance(results, ProviderError):
+                    raise results
+                failed_searches += 1
+                limitations.append(f"search failed for {subquestion_id} ({results.code})")
+                continue
             new_evidence.extend(
                 normalize_search_results(
                     task_id=task.id,
@@ -265,8 +286,11 @@ class ResearchWorkflow:
             state,
             EventType.SEARCH_COMPLETED,
             actor="researcher",
-            summary=f"Completed {len(selected_jobs)} search queries",
-            payload={"round": state["research_round"] + 1},
+            summary=f"Processed {len(selected_jobs)} search queries",
+            payload={
+                "round": state["research_round"] + 1,
+                "failed_queries": failed_searches,
+            },
         )
         evidence_event = self._event(
             state,
@@ -360,7 +384,11 @@ class ResearchWorkflow:
         task = ResearchTask.model_validate(state["task"])
         claims = tuple(Claim.model_validate(item) for item in state["claims"])
         links = tuple(ClaimEvidence.model_validate(item) for item in state["claim_evidence"])
+        evidence = tuple(EvidenceItem.model_validate(item) for item in state["evidence"])
         previous_report = Report.model_validate(state["report"]) if state["report"] else None
+        previous_quality = (
+            QualityReport.model_validate(state["quality"]) if state["quality"] else None
+        )
         draft = await self.llm.generate_structured(
             LLMCall(
                 operation="write_report",
@@ -368,7 +396,9 @@ class ResearchWorkflow:
                     "question": task.request.question,
                     "claims": [item.model_dump(mode="json") for item in claims],
                     "links": [item.model_dump(mode="json") for item in links],
+                    "evidence": [item.model_dump(mode="json") for item in evidence],
                     "limitations": list(state["limitations"]),
+                    "audit_issues": list(previous_quality.issues) if previous_quality else [],
                     "previous_report": (
                         previous_report.model_dump(mode="json") if previous_report else None
                     ),
@@ -377,9 +407,14 @@ class ResearchWorkflow:
             ReportDraft,
         )
         version = previous_report.version + 1 if previous_report else 1
+        markdown = append_citation_index(
+            draft.markdown,
+            cited_evidence_ids=draft.cited_evidence_ids,
+            evidence=evidence,
+        )
         report = Report(
             task_id=task.id,
-            markdown=draft.markdown,
+            markdown=markdown,
             cited_claim_ids=draft.cited_claim_ids,
             cited_evidence_ids=draft.cited_evidence_ids,
             version=version,
@@ -469,8 +504,14 @@ def build_research_graph(
     search: SearchProvider,
     checkpointer: Any | None = None,
     clock: Clock = _utc_now,
+    max_concurrent_searches: int = 4,
 ) -> Any:
-    workflow = ResearchWorkflow(llm=llm, search=search, clock=clock)
+    workflow = ResearchWorkflow(
+        llm=llm,
+        search=search,
+        clock=clock,
+        max_concurrent_searches=max_concurrent_searches,
+    )
     builder = StateGraph(ResearchState)
     builder.add_node("intake", workflow.intake)
     builder.add_node("planner", workflow.planner)

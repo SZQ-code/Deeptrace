@@ -42,6 +42,12 @@ def get_runner(request: Request) -> ResearchTaskRunner:
     return runner
 
 
+def ensure_providers_ready(request: Request) -> None:
+    detail = getattr(request.app.state, "provider_configuration_error", None)
+    if isinstance(detail, str) and detail:
+        raise HTTPException(status_code=503, detail=detail)
+
+
 def translate_service_error(error: Exception) -> HTTPException:
     if isinstance(error, TaskNotFoundError):
         return HTTPException(status_code=404, detail="research task not found")
@@ -52,6 +58,7 @@ def translate_service_error(error: Exception) -> HTTPException:
 
 @router.post("", response_model=TaskSummary, status_code=status.HTTP_202_ACCEPTED)
 async def create_task(payload: ResearchRequest, request: Request) -> TaskSummary:
+    ensure_providers_ready(request)
     task = await get_runner(request).create(payload)
     state = await get_runner(request).get_state(task.id)
     return TaskSummary.from_state(state)
@@ -123,6 +130,7 @@ async def approve_plan(
     payload: PlanApprovalRequest,
     request: Request,
 ) -> AcceptedResponse:
+    ensure_providers_ready(request)
     try:
         await get_runner(request).approve(
             task_id,
@@ -158,6 +166,7 @@ async def pause_task(task_id: UUID, request: Request) -> TaskSummary:
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def resume_task(task_id: UUID, request: Request) -> AcceptedResponse:
+    ensure_providers_ready(request)
     try:
         await get_runner(request).resume(task_id)
     except (TaskNotFoundError, InvalidTaskTransitionError) as error:

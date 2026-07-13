@@ -1653,6 +1653,22 @@ a {
   margin-left: 18px;
 }
 
+.report-document ul {
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.report-document a {
+  color: var(--teal-dark);
+  font-weight: 650;
+  text-decoration-color: rgb(29 110 118 / 35%);
+  text-underline-offset: 3px;
+}
+
+.report-document a:hover {
+  text-decoration-color: currentcolor;
+}
+
 .report-spacer {
   height: 12px;
 }

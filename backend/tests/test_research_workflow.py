@@ -19,7 +19,7 @@ from deeptrace.domain import (
     TaskStatus,
 )
 from deeptrace.graph import build_research_graph, create_initial_state
-from deeptrace.providers import FakeLLMProvider, FakeSearchProvider
+from deeptrace.providers import FakeLLMProvider, FakeSearchProvider, ProviderError
 from deeptrace.services.evidence import canonicalize_url
 
 QUESTION = "比较 LangGraph 与 CrewAI 的持久化和故障恢复设计"
@@ -388,3 +388,88 @@ async def test_invalid_citation_triggers_single_report_revision() -> None:
     assert result["report_revisions"] == 1
     assert quality.issues == ()
     assert [call.operation for call in llm.calls].count("write_report") == 2
+
+
+@pytest.mark.asyncio
+async def test_one_search_failure_does_not_cancel_successful_parallel_searches() -> None:
+    task_id = uuid4()
+    evidence_id = evidence_id_for(task_id)
+    claim_id = claim_id_for(task_id)
+    plan = make_plan(task_id).model_copy(
+        update={
+            "subquestions": (
+                make_plan(task_id)
+                .subquestions[0]
+                .model_copy(update={"suggested_queries": ("temporary failure", QUERY)}),
+            )
+        }
+    )
+    llm = FakeLLMProvider(
+        {
+            "create_plan": [plan],
+            "verify_claims": [
+                {
+                    "claims": [
+                        {
+                            "text": CLAIM_TEXT,
+                            "importance": 1,
+                            "verdict": ClaimVerdict.SUPPORTED,
+                            "confidence": 0.9,
+                        }
+                    ],
+                    "links": [
+                        {
+                            "claim_text": CLAIM_TEXT,
+                            "evidence_id": evidence_id,
+                            "relation": EvidenceRelation.SUPPORTS,
+                            "rationale": "The successful query returned direct evidence.",
+                        }
+                    ],
+                }
+            ],
+            "write_report": [
+                {
+                    "markdown": "# Result\n\nThe successful search still grounded the report.",
+                    "cited_claim_ids": [claim_id],
+                    "cited_evidence_ids": [evidence_id],
+                }
+            ],
+        }
+    )
+    search = FakeSearchProvider(
+        {
+            "temporary failure": [
+                ProviderError(
+                    "temporary search outage",
+                    code="provider_unavailable",
+                    retryable=True,
+                )
+            ],
+            QUERY: [
+                [
+                    {
+                        "provider": "fake-search",
+                        "query": QUERY,
+                        "url": URL,
+                        "title": "LangGraph Persistence",
+                        "excerpt": EXCERPT,
+                        "rank": 1,
+                    }
+                ]
+            ],
+        }
+    )
+    graph = build_research_graph(llm=llm, search=search, max_concurrent_searches=2)
+    initial = create_initial_state(ResearchRequest(question=QUESTION), task_id=task_id)
+
+    result = await graph.ainvoke(initial)
+
+    task = ResearchTask.model_validate(result["task"])
+    search_event = next(
+        event for event in result["events"] if event["event_type"] == "SEARCH_COMPLETED"
+    )
+    assert task.status is TaskStatus.COMPLETED
+    assert len(result["evidence"]) == 1
+    assert result["search_queries_used"] == 2
+    assert "search failed for sq-persistence (provider_unavailable)" in result["limitations"]
+    assert search_event["payload"]["failed_queries"] == 1

@@ -42,8 +42,12 @@ def calculate_quality(
         and link.claim_id in claim_by_id
         and link.evidence_id in evidence_by_id
     ]
-    supporting_links = [link for link in cited_links if link.relation is EvidenceRelation.SUPPORTS]
-    citation_support = _ratio(len(supporting_links), len(cited_links))
+    grounded_links = [
+        link
+        for link in cited_links
+        if link.relation in {EvidenceRelation.SUPPORTS, EvidenceRelation.CONTRADICTS}
+    ]
+    citation_support = _ratio(len(grounded_links), len(cited_links))
 
     cited_sources = {
         urlsplit(str(evidence_by_id[evidence_id].canonical_url)).netloc
@@ -57,10 +61,37 @@ def calculate_quality(
     issues: list[str] = []
     invalid_claim_ids = set(report.cited_claim_ids) - set(claim_by_id)
     invalid_evidence_ids = set(report.cited_evidence_ids) - set(evidence_by_id)
+    linked_cited_evidence_ids = {link.evidence_id for link in cited_links}
+    orphan_evidence_ids = (
+        set(report.cited_evidence_ids) & set(evidence_by_id)
+    ) - linked_cited_evidence_ids
+    missing_clickable_sources = {
+        evidence_id
+        for evidence_id in report.cited_evidence_ids
+        if evidence_id in evidence_by_id
+        and str(evidence_by_id[evidence_id].url) not in report.markdown
+    }
+    disputed_claim_ids = {claim.id for claim in claims if claim.verdict.value == "DISPUTED"}
+    cited_contradictions = {
+        link.claim_id for link in cited_links if link.relation is EvidenceRelation.CONTRADICTS
+    }
+    undisclosed_disputes = disputed_claim_ids - cited_contradictions
+    conflict_terms = ("争议", "冲突", "分歧", "disput", "conflict")
+    conflict_language_missing = bool(disputed_claim_ids) and not any(
+        term in report.markdown.lower() for term in conflict_terms
+    )
     if invalid_claim_ids:
         issues.append("report contains unknown claim ids")
     if invalid_evidence_ids:
         issues.append("report contains unknown evidence ids")
+    if orphan_evidence_ids:
+        issues.append("report cites evidence without a claim-evidence relationship")
+    if missing_clickable_sources:
+        issues.append("one or more cited sources are not linked in the report")
+    if undisclosed_disputes:
+        issues.append("one or more disputed claims lack cited contradictory evidence")
+    if conflict_language_missing:
+        issues.append("report does not explicitly disclose known evidence conflicts")
     if citation_coverage < 0.9:
         issues.append("citation coverage is below 90%")
     if citation_support < 0.8:
@@ -76,6 +107,10 @@ def calculate_quality(
     )
     if invalid_claim_ids or invalid_evidence_ids:
         total_score = min(total_score, 50)
+    elif orphan_evidence_ids or missing_clickable_sources:
+        total_score = min(total_score, 60)
+    elif undisclosed_disputes or conflict_language_missing:
+        total_score = min(total_score, 70)
 
     return QualityReport(
         task_id=task_id,

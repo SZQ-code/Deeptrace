@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any, Literal
 
+import httpx
 from fastapi import APIRouter, FastAPI
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -13,7 +14,7 @@ from deeptrace import __version__
 from deeptrace.api.tasks import router as task_router
 from deeptrace.core.settings import Settings, get_settings
 from deeptrace.graph.workflow import build_research_graph
-from deeptrace.providers.demo import DemoLLMProvider, DemoSearchProvider
+from deeptrace.providers.factory import build_provider_bundle
 from deeptrace.repositories.base import TaskRepository
 from deeptrace.repositories.memory import InMemoryTaskRepository
 from deeptrace.repositories.postgres import PostgresTaskRepository, create_postgres_pool
@@ -51,9 +52,6 @@ def create_app(
             app.state.task_runner = task_runner
             yield
             return
-        if resolved_settings.llm_provider != "fake" or resolved_settings.search_provider != "fake":
-            raise RuntimeError("real providers are not implemented in the current phase")
-
         async with AsyncExitStack() as stack:
             repository: TaskRepository
             checkpointer: Any
@@ -70,14 +68,23 @@ def create_app(
                 repository = InMemoryTaskRepository()
                 checkpointer = InMemorySaver()
             await repository.setup()
+            provider_client = await stack.enter_async_context(
+                httpx.AsyncClient(
+                    timeout=httpx.Timeout(resolved_settings.provider_timeout_seconds),
+                    follow_redirects=False,
+                )
+            )
+            providers = build_provider_bundle(resolved_settings, provider_client)
             graph = build_research_graph(
-                llm=DemoLLMProvider(),
-                search=DemoSearchProvider(),
+                llm=providers.llm,
+                search=providers.search,
                 checkpointer=checkpointer,
+                max_concurrent_searches=resolved_settings.search_concurrency,
             )
             runner = ResearchTaskRunner(graph=graph, repository=repository)
             app.state.task_runner = runner
-            await runner.recover_incomplete()
+            if providers.ready:
+                await runner.recover_incomplete()
             try:
                 yield
             finally:
@@ -88,6 +95,12 @@ def create_app(
         version=__version__,
         description="API for controllable, evidence-grounded deep research agents.",
         lifespan=lifespan,
+    )
+    errors = resolved_settings.provider_configuration_errors
+    app.state.provider_configuration_error = (
+        "; ".join(errors) + ". Set the missing environment variable(s) and restart the API."
+        if errors
+        else None
     )
     router = APIRouter(prefix="/api/v1")
 

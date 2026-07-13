@@ -1,5 +1,5 @@
 import { CheckCheck, Copy, FileText } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { Report } from "../types";
 
@@ -39,12 +39,51 @@ export function ReportPanel({ report }: { report: Report | null }) {
 }
 
 function renderMarkdown(markdown: string) {
-  return markdown.split("\n").map((line, index) => {
-    if (line.startsWith("### ")) return <h3 key={index}>{line.slice(4)}</h3>;
-    if (line.startsWith("## ")) return <h2 key={index}>{line.slice(3)}</h2>;
-    if (line.startsWith("# ")) return <h1 key={index}>{line.slice(2)}</h1>;
-    if (line.startsWith("- ")) return <li key={index}>{line.slice(2)}</li>;
-    if (!line.trim()) return <div className="report-spacer" key={index} />;
-    return <p key={index}>{line}</p>;
+  const nodes: ReactNode[] = [];
+  let listItems: { index: number; text: string }[] = [];
+
+  const flushList = () => {
+    if (!listItems.length) return;
+    nodes.push(
+      <ul key={`list-${listItems[0].index}`}>
+        {listItems.map((item) => (
+          <li key={item.index}>{renderInlineLinks(item.text, `list-${item.index}`)}</li>
+        ))}
+      </ul>,
+    );
+    listItems = [];
+  };
+
+  markdown.split("\n").forEach((line, index) => {
+    if (line.startsWith("- ")) {
+      listItems.push({ index, text: line.slice(2) });
+      return;
+    }
+    flushList();
+    if (line.startsWith("### ")) nodes.push(<h3 key={index}>{line.slice(4)}</h3>);
+    else if (line.startsWith("## ")) nodes.push(<h2 key={index}>{line.slice(3)}</h2>);
+    else if (line.startsWith("# ")) nodes.push(<h1 key={index}>{line.slice(2)}</h1>);
+    else if (!line.trim()) nodes.push(<div className="report-spacer" key={index} />);
+    else nodes.push(<p key={index}>{renderInlineLinks(line, `line-${index}`)}</p>);
   });
+  flushList();
+  return nodes;
+}
+
+function renderInlineLinks(text: string, keyPrefix: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const pattern = /\[([^\]]+)]\((https?:\/\/[^\s)]+)\)/g;
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index;
+    if (index > cursor) nodes.push(text.slice(cursor, index));
+    nodes.push(
+      <a href={match[2]} key={`${keyPrefix}-${index}`} target="_blank" rel="noreferrer">
+        {match[1]}
+      </a>,
+    );
+    cursor = index + match[0].length;
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
 }

@@ -2,6 +2,18 @@
 
 基础路径为 `http://127.0.0.1:8000/api/v1`，交互式 OpenAPI 文档位于 `/docs`。
 
+## Provider 配置
+
+默认 `fake` Provider 不需要外部凭据。真实模式使用：
+
+- `DEEPTRACE_LLM_PROVIDER=deepseek`
+- `DEEPTRACE_SEARCH_PROVIDER=tavily`
+- `DEEPTRACE_DEEPSEEK_API_KEY` 与 `DEEPTRACE_TAVILY_API_KEY`
+
+外部请求默认最多尝试三次；网络超时、`429` 和临时 `5xx` 会退避重试，认证、余额和参数错误不会重试。
+Key 缺失不阻止 API 启动，但创建任务以及批准或恢复需要继续外部调用的任务时返回 `503`。
+`GET /health` 只暴露 Provider 名称与 `ready`/`missing_credentials` 状态。
+
 ## 任务接口
 
 | 方法 | 路径 | 用途 |
