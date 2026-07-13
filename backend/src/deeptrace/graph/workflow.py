@@ -131,7 +131,7 @@ class ResearchWorkflow:
         plan = await self.llm.generate_structured(
             LLMCall(
                 operation="create_plan",
-                payload=task.request.model_dump(mode="json"),
+                payload={"task_id": str(task.id), **task.request.model_dump(mode="json")},
             ),
             ResearchPlan,
         )

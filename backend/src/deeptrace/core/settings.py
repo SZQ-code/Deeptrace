@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=("../.env", ".env"),
         env_prefix="DEEPTRACE_",
         extra="ignore",
     )
@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     llm_provider: Literal["fake", "deepseek"] = "fake"
     search_provider: Literal["fake", "tavily"] = "fake"
+    database_backend: Literal["memory", "postgres"] = "memory"
+    database_url: str = "postgresql://deeptrace:deeptrace@127.0.0.1:5432/deeptrace"
     deepseek_api_key: SecretStr | None = None
     deepseek_base_url: HttpUrl = HttpUrl("https://api.deepseek.com")
     tavily_api_key: SecretStr | None = None

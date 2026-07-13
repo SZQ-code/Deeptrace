@@ -1,12 +1,23 @@
-"""FastAPI application factory."""
+"""FastAPI application factory and runtime lifespan."""
 
-from typing import Literal
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from pydantic import BaseModel, ConfigDict
 
 from deeptrace import __version__
+from deeptrace.api.tasks import router as task_router
 from deeptrace.core.settings import Settings, get_settings
+from deeptrace.graph.workflow import build_research_graph
+from deeptrace.providers.demo import DemoLLMProvider, DemoSearchProvider
+from deeptrace.repositories.base import TaskRepository
+from deeptrace.repositories.memory import InMemoryTaskRepository
+from deeptrace.repositories.postgres import PostgresTaskRepository, create_postgres_pool
+from deeptrace.services.task_runner import ResearchTaskRunner
 
 
 class ProviderHealth(BaseModel):
@@ -27,12 +38,56 @@ class HealthResponse(BaseModel):
     search: ProviderHealth
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    task_runner: ResearchTaskRunner | None = None,
+) -> FastAPI:
     resolved_settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if task_runner is not None:
+            app.state.task_runner = task_runner
+            yield
+            return
+        if resolved_settings.llm_provider != "fake" or resolved_settings.search_provider != "fake":
+            raise RuntimeError("real providers are not implemented in the current phase")
+
+        async with AsyncExitStack() as stack:
+            repository: TaskRepository
+            checkpointer: Any
+            if resolved_settings.database_backend == "postgres":
+                pool = create_postgres_pool(resolved_settings.database_url)
+                await pool.open(wait=True)
+                stack.push_async_callback(pool.close)
+                repository = PostgresTaskRepository(pool)
+                checkpointer = await stack.enter_async_context(
+                    AsyncPostgresSaver.from_conn_string(resolved_settings.database_url)
+                )
+                await checkpointer.setup()
+            else:
+                repository = InMemoryTaskRepository()
+                checkpointer = InMemorySaver()
+            await repository.setup()
+            graph = build_research_graph(
+                llm=DemoLLMProvider(),
+                search=DemoSearchProvider(),
+                checkpointer=checkpointer,
+            )
+            runner = ResearchTaskRunner(graph=graph, repository=repository)
+            app.state.task_runner = runner
+            await runner.recover_incomplete()
+            try:
+                yield
+            finally:
+                await runner.close()
+
     app = FastAPI(
         title="DeepTrace API",
         version=__version__,
         description="API for controllable, evidence-grounded deep research agents.",
+        lifespan=lifespan,
     )
     router = APIRouter(prefix="/api/v1")
 
@@ -52,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(router)
+    app.include_router(task_router, prefix="/api/v1")
     return app
 
 
